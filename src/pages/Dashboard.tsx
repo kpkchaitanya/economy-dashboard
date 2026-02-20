@@ -5,12 +5,14 @@ import { GDPChart } from '../components/GDPChart'
 import { InflationChart } from '../components/InflationChart'
 import { HousingChart } from '../components/HousingChart'
 import { DebtChart } from '../components/DebtChart'
+import { RecessionComparison } from '../components/RecessionComparison'
 import { AllEconomicData, KPICardData } from '../types'
 import { getLatestValue, getRecentSlice } from '../utils/dataLoader'
 import { formatGDP, formatDebt, formatPercent, formatLargeNumber } from '../utils/formatters'
 
 interface Props {
   data: AllEconomicData
+  showEvents?: boolean
 }
 
 function getTrend(series: { value: number }[]): 'up' | 'down' | 'flat' {
@@ -22,7 +24,7 @@ function getTrend(series: { value: number }[]): 'up' | 'down' | 'flat' {
   return delta > 0 ? 'up' : 'down'
 }
 
-export function Dashboard({ data }: Props) {
+export function Dashboard({ data, showEvents = false }: Props) {
   const kpis = useMemo((): KPICardData[] => {
     const { gdp, unemployment, homePrices, fedFunds, nationalDebt, derived } = data
 
@@ -92,7 +94,7 @@ export function Dashboard({ data }: Props) {
   }, [data])
 
   return (
-    <Box sx={{ maxWidth: 1400, mx: 'auto', px: { xs: 2, md: 3 }, py: 3 }}>
+    <Box id="dashboard-content" sx={{ maxWidth: 1400, mx: 'auto', px: { xs: 2, md: 3 }, py: 3 }}>
       <Typography variant="h5" sx={{ color: '#fff', fontWeight: 700, mb: 0.5 }}>
         Economic Overview
       </Typography>
@@ -108,10 +110,13 @@ export function Dashboard({ data }: Props) {
       </Box>
 
       {/* Charts */}
-      <GDPChart gdp={data.gdp.data} />
-      <InflationChart inflation={data.derived.inflationYoY} fedFunds={data.fedFunds.data} />
-      <HousingChart homePrices={data.homePrices.data} realHomePrices={data.derived.realHomePrices} />
-      <DebtChart nationalDebt={data.nationalDebt.data} debtToGdp={data.derived.debtToGdp} />
+      <GDPChart gdp={data.gdp.data} showEvents={showEvents} />
+      <InflationChart inflation={data.derived.inflationYoY} fedFunds={data.fedFunds.data} showEvents={showEvents} />
+      <HousingChart homePrices={data.homePrices.data} realHomePrices={data.derived.realHomePrices} showEvents={showEvents} />
+      <DebtChart nationalDebt={data.nationalDebt.data} debtToGdp={data.derived.debtToGdp} showEvents={showEvents} />
+
+      {/* Recession Comparison Panel */}
+      <RecessionComparison data={data} />
     </Box>
   )
 }

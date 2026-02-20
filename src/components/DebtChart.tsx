@@ -13,12 +13,15 @@ import {
   TooltipProps,
 } from 'recharts'
 import { DataPoint } from '../types'
+import { HISTORICAL_EVENTS, findEventChartKey } from '../utils/historicalEvents'
 import { ChartCard } from './ChartCard'
+import { EventMarkerLabel } from './EventMarkerLabel'
 import { formatLargeNumber } from '../utils/formatters'
 
 interface Props {
   nationalDebt: DataPoint[]
   debtToGdp: DataPoint[]
+  showEvents?: boolean
 }
 
 const TICK_STYLE = { fill: 'rgba(255,255,255,0.4)', fontSize: 11 }
@@ -51,7 +54,7 @@ function CustomTooltip({ active, payload, label }: TooltipProps<number, string>)
   )
 }
 
-export function DebtChart({ nationalDebt, debtToGdp }: Props) {
+export function DebtChart({ nationalDebt, debtToGdp, showEvents = false }: Props) {
   const chartData = useMemo(() => {
     const debtToGdpMap = new Map(debtToGdp.map((p) => [p.date.toISOString().slice(0, 7), p.value]))
     return nationalDebt.map((p) => {
@@ -118,6 +121,24 @@ export function DebtChart({ nationalDebt, debtToGdp }: Props) {
               label={{ value: m.label, fill: '#ef4444', fontSize: 9, position: 'insideTopRight' }}
             />
           ))}
+          {showEvents &&
+            HISTORICAL_EVENTS.map((event) => {
+              const chartKeys = chartData.map((d) => d.date)
+              const x = findEventChartKey(event, chartKeys, 'month')
+              if (!x) return null
+              return (
+                <ReferenceLine
+                  key={event.id}
+                  yAxisId="left"
+                  x={x}
+                  stroke="rgba(245,158,11,0.4)"
+                  strokeDasharray="3 5"
+                  label={(props: { viewBox?: { x?: number; y?: number; height?: number } }) => (
+                    <EventMarkerLabel viewBox={props.viewBox} event={event} />
+                  )}
+                />
+              )
+            })}
           <Area
             yAxisId="left"
             type="monotone"

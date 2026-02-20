@@ -12,12 +12,15 @@ import {
   TooltipProps,
 } from 'recharts'
 import { DataPoint } from '../types'
+import { HISTORICAL_EVENTS, findEventChartKey } from '../utils/historicalEvents'
 import { ChartCard } from './ChartCard'
+import { EventMarkerLabel } from './EventMarkerLabel'
 import { formatLargeNumber } from '../utils/formatters'
 
 interface Props {
   homePrices: DataPoint[]
   realHomePrices: DataPoint[]
+  showEvents?: boolean
 }
 
 const TICK_STYLE = { fill: 'rgba(255,255,255,0.4)', fontSize: 11 }
@@ -49,7 +52,7 @@ function CustomTooltip({ active, payload, label }: TooltipProps<number, string>)
   )
 }
 
-export function HousingChart({ homePrices, realHomePrices }: Props) {
+export function HousingChart({ homePrices, realHomePrices, showEvents = false }: Props) {
   const chartData = useMemo(() => {
     const realMap = new Map(realHomePrices.map((p) => [p.date.toISOString().slice(0, 7), p.value]))
     return homePrices.map((p) => {
@@ -92,6 +95,22 @@ export function HousingChart({ homePrices, realHomePrices }: Props) {
             wrapperStyle={{ paddingTop: 8 }}
             formatter={(value) => <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12 }}>{value}</span>}
           />
+          {showEvents &&
+            HISTORICAL_EVENTS.map((event) => {
+              const x = findEventChartKey(event, allDates, 'month')
+              if (!x) return null
+              return (
+                <ReferenceLine
+                  key={event.id}
+                  x={x}
+                  stroke="rgba(245,158,11,0.4)"
+                  strokeDasharray="3 5"
+                  label={(props: { viewBox?: { x?: number; y?: number; height?: number } }) => (
+                    <EventMarkerLabel viewBox={props.viewBox} event={event} />
+                  )}
+                />
+              )
+            })}
           {ANNOTATIONS.map((ann) => {
             const closest = findClosestKey(allDates, ann.date)
             if (!closest) return null

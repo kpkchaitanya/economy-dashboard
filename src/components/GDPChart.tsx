@@ -13,11 +13,14 @@ import {
 } from 'recharts'
 import { DataPoint } from '../types'
 import { RECESSIONS } from '../utils/recessions'
+import { HISTORICAL_EVENTS, findEventChartKey } from '../utils/historicalEvents'
 import { ChartCard } from './ChartCard'
+import { EventMarkerLabel } from './EventMarkerLabel'
 import { formatLargeNumber } from '../utils/formatters'
 
 interface Props {
   gdp: DataPoint[]
+  showEvents?: boolean
 }
 
 const TICK_STYLE = { fill: 'rgba(255,255,255,0.4)', fontSize: 11 }
@@ -36,7 +39,7 @@ function CustomTooltip({ active, payload, label }: TooltipProps<number, string>)
   )
 }
 
-export function GDPChart({ gdp }: Props) {
+export function GDPChart({ gdp, showEvents = false }: Props) {
   const chartData = useMemo(
     () =>
       gdp.map((p) => ({
@@ -99,6 +102,23 @@ export function GDPChart({ gdp }: Props) {
             )
           })}
           <ReferenceLine y={0} stroke="rgba(255,255,255,0.1)" />
+          {showEvents &&
+            HISTORICAL_EVENTS.map((event) => {
+              const chartKeys = chartData.map((d) => d.date)
+              const x = findEventChartKey(event, chartKeys, 'year')
+              if (!x) return null
+              return (
+                <ReferenceLine
+                  key={event.id}
+                  x={x}
+                  stroke="rgba(245,158,11,0.4)"
+                  strokeDasharray="3 5"
+                  label={(props: { viewBox?: { x?: number; y?: number; height?: number } }) => (
+                    <EventMarkerLabel viewBox={props.viewBox} event={event} />
+                  )}
+                />
+              )
+            })}
           <Area
             type="monotone"
             dataKey="value"

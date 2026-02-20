@@ -1,10 +1,13 @@
+import { useState } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { ThemeProvider, createTheme, CssBaseline, Box } from '@mui/material'
 import { NavBar } from './components/NavBar'
+import { captureAsPng, captureAsPdf } from './utils/exportUtils'
 import { Footer } from './components/Footer'
 import { LoadingSkeleton } from './components/LoadingSkeleton'
 import { Dashboard } from './pages/Dashboard'
 import { Explore } from './pages/Explore'
+import { PersonalImpact } from './pages/PersonalImpact'
 import { useEconomicData } from './hooks/useEconomicData'
 import { Typography } from '@mui/material'
 
@@ -49,7 +52,7 @@ const darkTheme = createTheme({
   },
 })
 
-function AppContent() {
+function AppContent({ showEvents }: { showEvents: boolean }) {
   const { data, loading, error } = useEconomicData()
 
   if (loading) {
@@ -75,13 +78,27 @@ function AppContent() {
 
   return (
     <Routes>
-      <Route path="/" element={<Dashboard data={data} />} />
+      <Route path="/" element={<Dashboard data={data} showEvents={showEvents} />} />
       <Route path="/explore" element={<Explore data={data} />} />
+      <Route path="/personal" element={<PersonalImpact data={data} />} />
     </Routes>
   )
 }
 
+async function handleDownloadReport(format: 'png' | 'pdf') {
+  const el = document.getElementById('dashboard-content') as HTMLElement | null
+  if (!el) return
+  const date = new Date().toISOString().slice(0, 10)
+  if (format === 'png') {
+    await captureAsPng(el, `us-economy-dashboard-${date}.png`)
+  } else {
+    await captureAsPdf(el, `us-economy-dashboard-${date}.pdf`)
+  }
+}
+
 export default function App() {
+  const [showEvents, setShowEvents] = useState(false)
+
   return (
     <ThemeProvider theme={darkTheme}>
       <CssBaseline />
@@ -94,9 +111,13 @@ export default function App() {
             bgcolor: 'background.default',
           }}
         >
-          <NavBar />
+          <NavBar
+            showEvents={showEvents}
+            onToggleEvents={() => setShowEvents((v) => !v)}
+            onDownloadReport={handleDownloadReport}
+          />
           <Box component="main" sx={{ flex: 1 }}>
-            <AppContent />
+            <AppContent showEvents={showEvents} />
           </Box>
           <Footer />
         </Box>

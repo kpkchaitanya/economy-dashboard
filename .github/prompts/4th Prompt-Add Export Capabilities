@@ -1,0 +1,37 @@
+Final feature — I want to be able to share what I've built. Add export capabilities
+across the app.
+## Feature: Export & Share
+### Screenshot Export
+- Add an "Export as Image" button in the top-right of every chart card
+- When clicked, capture that specific chart as a high-resolution PNG
+- Include the chart title, data attribution ("Source: FRED"), and current date
+ in the exported image
+- Use html2canvas or a similar library
+### Full Dashboard Export
+- Add a "Download Report" button in the nav bar
+- When clicked, generate a single-page summary that includes:
+ - All KPI cards with latest values
+ - The GDP chart
+ - The Inflation vs Rates chart
+ - The Housing chart
+ - The Debt chart
+ - If the user has filled in the Personal Impact page, include their
+ personalized stats too
+- Export as either a PNG (long image) or PDF (using jsPDF + html2canvas)
+- Let the user choose the format from a dropdown menu on the button
+### Shareable URL State
+- Encode the Explore page state (selected indicators, date range) into URL
+ query parameters
+- This way someone can share a link like:
+ ?series1=GDP&series2=UNRATE&start=2008-01-01&end=2012-12-31
+ and the recipient sees the same comparison view
+- Add a "Copy Link" button next to the Explore chart
+### Design
+- Export buttons should be small, unobtrusive icons (download icon)
+- Show a brief loading spinner while exports are being generated
+- The exported images/PDFs should look polished — proper padding, dark background
+ preserved, readable fonts
+## Approach
+- Tell me which export library you recommend and why before installing
+- Implement the feature
+- Ask me if I want tests

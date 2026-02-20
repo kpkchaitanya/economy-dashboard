@@ -8,14 +8,18 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
+  ReferenceLine,
   TooltipProps,
 } from 'recharts'
 import { DataPoint } from '../types'
+import { HISTORICAL_EVENTS, findEventChartKey } from '../utils/historicalEvents'
 import { ChartCard } from './ChartCard'
+import { EventMarkerLabel } from './EventMarkerLabel'
 
 interface Props {
   inflation: DataPoint[]
   fedFunds: DataPoint[]
+  showEvents?: boolean
 }
 
 const TICK_STYLE = { fill: 'rgba(255,255,255,0.4)', fontSize: 11 }
@@ -34,7 +38,7 @@ function CustomTooltip({ active, payload, label }: TooltipProps<number, string>)
   )
 }
 
-export function InflationChart({ inflation, fedFunds }: Props) {
+export function InflationChart({ inflation, fedFunds, showEvents = false }: Props) {
   const chartData = useMemo(() => {
     const inflMap = new Map(inflation.map((p) => [p.date.toISOString().slice(0, 7), p.value]))
     const fedMap = new Map(fedFunds.map((p) => [p.date.toISOString().slice(0, 7), p.value]))
@@ -87,6 +91,24 @@ export function InflationChart({ inflation, fedFunds }: Props) {
             wrapperStyle={{ paddingTop: 8 }}
             formatter={(value) => <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 12 }}>{value}</span>}
           />
+          {showEvents &&
+            HISTORICAL_EVENTS.map((event) => {
+              const chartKeys = chartData.map((d) => d.date)
+              const x = findEventChartKey(event, chartKeys, 'month')
+              if (!x) return null
+              return (
+                <ReferenceLine
+                  key={event.id}
+                  yAxisId="left"
+                  x={x}
+                  stroke="rgba(245,158,11,0.4)"
+                  strokeDasharray="3 5"
+                  label={(props: { viewBox?: { x?: number; y?: number; height?: number } }) => (
+                    <EventMarkerLabel viewBox={props.viewBox} event={event} />
+                  )}
+                />
+              )
+            })}
           <Line
             yAxisId="left"
             type="monotone"

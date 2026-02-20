@@ -6,7 +6,10 @@
       "Bash(node:*)",
       "Bash(npm:*)",
       "Read(//c//**)",
-      "Bash(powershell.exe -Command:*)"
+      "Bash(powershell.exe -Command:*)",
+      "Bash(git config:*)",
+      "Bash(powershell.exe -ExecutionPolicy Bypass -File \"C:\\\\Users\\\\Krishna Chaitanya\\\\Development\\\\economy-dashboard\\\\download-data.ps1\")",
+      "Bash(npx vitest run:*)"
     ]
   }
 }

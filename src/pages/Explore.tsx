@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useEffect } from 'react'
 import {
   Box,
   Typography,
@@ -10,6 +10,7 @@ import {
   Slider,
   Button,
 } from '@mui/material'
+import { ContentCopy, Check } from '@mui/icons-material'
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -21,6 +22,7 @@ import {
   Legend,
   TooltipProps,
 } from 'recharts'
+import { useSearchParams } from 'react-router-dom'
 import { AllEconomicData, DataPoint, SeriesId } from '../types'
 import { calcCorrelation, filterByDateRange } from '../utils/dataLoader'
 
@@ -58,6 +60,8 @@ function CustomTooltip({ active, payload, label }: TooltipProps<number, string>)
 }
 
 export function Explore({ data }: Props) {
+  const [searchParams, setSearchParams] = useSearchParams()
+
   const allSeries: SeriesOption[] = useMemo(
     () => [
       { id: 'GDP', name: 'GDP ($B)', data: data.gdp.data, unit: '$B' },
@@ -74,19 +78,52 @@ export function Explore({ data }: Props) {
     [data]
   )
 
-  const [seriesAId, setSeriesAId] = useState<SeriesId>('INFLATION_YOY')
-  const [seriesBId, setSeriesBId] = useState<SeriesId>('FEDFUNDS')
-
   const allDates = useMemo(() => {
     const allPoints = [...data.gdp.data, ...data.fedFunds.data]
     const sorted = allPoints.map((p) => p.date.getTime()).sort((a, b) => a - b)
     return { min: sorted[0] ?? 0, max: sorted[sorted.length - 1] ?? 0 }
   }, [data])
 
-  const [dateRange, setDateRange] = useState<[number, number]>([
-    new Date('1970-01-01').getTime(),
-    allDates.max,
-  ])
+  const [seriesAId, setSeriesAId] = useState<SeriesId>(
+    () => (searchParams.get('series1') as SeriesId) || 'INFLATION_YOY'
+  )
+  const [seriesBId, setSeriesBId] = useState<SeriesId>(
+    () => (searchParams.get('series2') as SeriesId) || 'FEDFUNDS'
+  )
+  const [dateRange, setDateRange] = useState<[number, number]>(() => {
+    const sp = searchParams.get('start')
+    const ep = searchParams.get('end')
+    const start =
+      sp && !isNaN(new Date(sp).getTime())
+        ? new Date(sp).getTime()
+        : new Date('1970-01-01').getTime()
+    const end =
+      ep && !isNaN(new Date(ep).getTime())
+        ? Math.min(new Date(ep).getTime(), allDates.max)
+        : allDates.max
+    return [start, end]
+  })
+
+  const [copied, setCopied] = useState(false)
+
+  // Sync state → URL (replace, so slider moves don't flood history)
+  useEffect(() => {
+    setSearchParams(
+      {
+        series1: seriesAId,
+        series2: seriesBId,
+        start: new Date(dateRange[0]).toISOString().slice(0, 10),
+        end: new Date(dateRange[1]).toISOString().slice(0, 10),
+      },
+      { replace: true }
+    )
+  }, [seriesAId, seriesBId, dateRange, setSearchParams])
+
+  const handleCopyLink = async () => {
+    await navigator.clipboard.writeText(window.location.href)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
 
   const seriesA = allSeries.find((s) => s.id === seriesAId)!
   const seriesB = allSeries.find((s) => s.id === seriesBId)!
@@ -256,6 +293,29 @@ export function Explore({ data }: Props) {
               {correlation > 0 ? 'positive' : 'negative'} correlation
             </Typography>
           </Box>
+
+          {/* Copy Link button */}
+          <Button
+            size="small"
+            variant="outlined"
+            startIcon={copied ? <Check sx={{ fontSize: 15 }} /> : <ContentCopy sx={{ fontSize: 15 }} />}
+            onClick={handleCopyLink}
+            sx={{
+              borderColor: copied ? 'rgba(16,185,129,0.5)' : 'rgba(255,255,255,0.15)',
+              color: copied ? '#10b981' : 'rgba(255,255,255,0.5)',
+              textTransform: 'none',
+              fontSize: 12,
+              py: 0.5,
+              transition: 'all 0.2s',
+              '&:hover': {
+                borderColor: 'rgba(255,255,255,0.3)',
+                color: '#fff',
+                bgcolor: 'transparent',
+              },
+            }}
+          >
+            {copied ? 'Copied!' : 'Copy Link'}
+          </Button>
         </Box>
 
         <Box sx={{ height: 360 }}>
